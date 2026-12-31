@@ -1,54 +1,57 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required (VERSION 3.20)
 
-project(glfwStartingTemplate VERSION 1.0)
+project (HELLO_WORLD LANGUAGES CXX)
 
-include(FetchContent)
+set(CMAKE_CXX_STANDARD 17)         
+set(CMAKE_CXX_STANDARD_REQUIRED ON)   
+set(CMAKE_CXX_EXTENSIONS OFF)        
 
-# GLFW - downloading
-FetchContent_Declare(
-    glfw
-    GIT_REPOSITORY https://github.com/glfw/glfw.git
-    GIT_TAG 3.4  
+# Only evaluate these paths on Windows
+if(WIN32) 
+set(PKG_CONFIG_EXECUTABLE "E:/vcpkg/packages/pkgconf_x64-windows/tools/pkgconf/pkgconf.exe")
+
+# Point CMake to the specific package config folders
+list(APPEND CMAKE_PREFIX_PATH 
+    "E:/vcpkg/packages/"
+    "E:/vcpkg/packages/glm_x64-windows/include"
+    "E:/vcpkg/packages/glfw3_x64-windows/include"
+    "E:/vcpkg/packages/glew_x64-windows/include"
 )
-
-# GLFW - settings
-set(GLFW_BUILD_EXAMPLES OFF CACHE INTERNAL "")
-set(GLFW_BUILD_TESTS OFF CACHE INTERNAL "")
-set(GLFW_BUILD_DOCS OFF CACHE INTERNAL "")
-set(GLFW_INSTALL OFF CACHE INTERNAL "")
-
-# make GLFW accessable
-FetchContent_MakeAvailable(glfw)
-
-# GLAD - Downloading
-FetchContent_Declare(
-    glad
-    GIT_REPOSITORY https://github.com/Dav1dde/glad
-    GIT_TAG        v2.0.6
-    GIT_SHALLOW    TRUE
-    GIT_PROGRESS   TRUE
-)
-
-FetchContent_GetProperties(glad)
-if(NOT glad_POPULATED)
-    message("Fetching glad")
-    FetchContent_MakeAvailable(glad)
-
-    add_subdirectory("${glad_SOURCE_DIR}/cmake" glad_cmake)
-    glad_add_library(glad REPRODUCIBLE EXCLUDE_FROM_ALL LOADER API gl:core=4.6 EXTENSIONS GL_ARB_bindless_texture GL_EXT_texture_compression_s3tc)
 endif()
 
-add_definitions(-D_CRT_SECURE_NO_WARNINGS)
-add_executable(${PROJECT_NAME} main.cpp Application.h Application.cpp 
-                                includes/glad/glad.h 
-                                includes/glad/glad.c)
+find_package(PkgConfig)
+if(PkgConfig_FOUND)
+      message(STATUS "pkg config found")
+endif()
 
-# glfw
-add_compile_definitions(GLFW_INCLUDE_NONE)
-target_link_libraries(${PROJECT_NAME} PRIVATE glfw)
-target_link_libraries(${PROJECT_NAME} PRIVATE glad)
+# Find required packages
+find_package(glm CONFIG REQUIRED)
+find_package(glfw3 CONFIG REQUIRED)
+find_package(OpenGL REQUIRED)
+find_package(GLEW REQUIRED)
 
+# Print confirmation summary
+message(STATUS "--- Dependency Check ---")
+foreach(pkg IN ITEMS glm glfw3 OpenGL GLEW)
+    if(${pkg}_FOUND)
+        message(STATUS "Found ${pkg}")
+    endif()
+endforeach()
+message(STATUS "------------------------")
 
+add_executable(${PROJECT_NAME} main.cpp  Application.h 
+                                         Application.cpp)
 
+# Only evaluate these paths on Windows
+if(WIN32)                                          
+target_include_directories(${PROJECT_NAME} PUBLIC
+    "E:/vcpkg/packages/glfw3_x64-windows/include"
+    "E:/vcpkg/packages/glew_x64-windows/include"
+    "E:/vcpkg/packages/glm_x64-windows/include")   
+endif()                              
 
-
+target_link_libraries(${PROJECT_NAME} PUBLIC 
+  glm::glm 
+  OpenGL::GL 
+  GLEW::GLEW 
+  glfw)
